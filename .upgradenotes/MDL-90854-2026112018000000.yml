@@ -1,0 +1,53 @@
+issueNumber: MDL-90854
+notes:
+  mod_bigbluebuttonbn:
+    - message: >-
+        A new `\mod_bigbluebuttonbn\local\connection` class holds the server
+        URL, shared secret and checksum algorithm used to talk to a
+        BigBlueButton server. Use
+        `\mod_bigbluebuttonbn\local\connection_resolver::for_instance()`,
+        `for_course()`, `for_context()` or `site()` to get the connection to
+        use, instead of reading the `server_url`, `shared_secret` and
+        `checksum_algorithm` settings directly. `for_context()` is for
+        meetings that do not belong to an activity, such as rooms provided by
+        other plugins: contexts inside a course use the connection of that
+        course.
+      type: improved
+    - message: >-
+        A new `\mod_bigbluebuttonbn\hook\resolve_connection` hook lets plugins
+        choose the BigBlueButton server used for an activity, a course or
+        another context, for example to use different servers for different
+        courses. Callbacks get the activity id, the course id and the context
+        the meeting belongs to, when known. It is not
+        dispatched when the server URL or shared secret is set in config.php
+        (`$CFG->bigbluebuttonbn[...]`), which stays forced. A connection with a
+        checksum algorithm that is not in `config::CHECKSUM_ALGORITHMS` is
+        a coding error: the resolver throws a `coding_exception` rather than
+        use another server.
+      type: improved
+    - message: >-
+        The following methods accept a new optional trailing
+        `?\mod_bigbluebuttonbn\local\connection $connection` parameter, which
+        defaults to the site connection, or to the activity's connection when
+        an instance id is given: `proxy_base::action_url()`,
+        `proxy_base::sanitized_url()`, `proxy_base::sanitized_secret()`,
+        `proxy_base::fetch_endpoint_xml()`, `proxy_base::get_checksum()`,
+        `bigbluebutton_proxy::get_server_version()`,
+        `bigbluebutton_proxy::is_remote_resource_valid()`,
+        `bigbluebutton_proxy::is_bn_server()`, and all public methods of
+        `recording_proxy` that talk to the server or its cache.
+        `config::server_credentials_invalid()` accepts the same optional
+        parameter. Callers that omit it keep their current behaviour, except
+        that `recording_proxy` methods taking recording ids then use the server
+        of each recording's activity, or the site server for recordings not
+        known on this site. Without a `resolve_connection` callback that is
+        always the site server.
+      type: changed
+    - message: >-
+        Meeting, callback and recording operations now use the connection of
+        the activity they belong to. The recording sync and recording lists
+        query each server only for its own recordings. Cache entries for a
+        server other than the site server are keyed by that server, using the
+        new `proxy_base::get_cache_key()`; entries for the site server keep
+        their existing keys.
+      type: changed
