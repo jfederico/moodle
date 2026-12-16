@@ -25,6 +25,7 @@
 namespace mod_bigbluebuttonbn\test;
 
 use context_module;
+use mod_bigbluebuttonbn\extension;
 use mod_bigbluebuttonbn\instance;
 use mod_bigbluebuttonbn\local\config;
 use mod_bigbluebuttonbn\local\proxy\recording_proxy;
@@ -39,6 +40,29 @@ trait testcase_helper_trait {
 
     /** @var object|null */
     protected $course = null;
+
+    /**
+     * Disable the BigBlueButton extensions installed on the site before each test of the activity.
+     *
+     * The tests of mod_bigbluebuttonbn check the behaviour of the activity itself, and an enabled extension can change
+     * that behaviour. Tests of the extensions also use this trait, and keep the extensions as they are installed.
+     * A test that needs an extension enables it again.
+     */
+    #[\PHPUnit\Framework\Attributes\Before]
+    protected function disable_installed_extensions(): void {
+        if (!str_starts_with(static::class, 'mod_bigbluebuttonbn\\')) {
+            return;
+        }
+        $plugins = \core_plugin_manager::instance()->get_installed_plugins(extension::BBB_EXTENSION_PLUGIN_NAME);
+        if (!$plugins) {
+            return;
+        }
+        $this->resetAfterTest();
+        foreach (array_keys($plugins) as $plugin) {
+            set_config('disabled', 'disabled', extension::BBB_EXTENSION_PLUGIN_NAME . '_' . $plugin);
+        }
+        \core_plugin_manager::reset_caches();
+    }
 
     /**
      * Convenience function to create an instance of a bigbluebuttonactivty.
